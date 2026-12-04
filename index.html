@@ -158,7 +158,25 @@ const DATE_LINE = /^(date\s*[:\-]?\s*)?(\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*
 /* Turn the pasted text into blocks: {type:'date'|'para', lines:[...]} */
 function parseText(raw) {
   const text = raw.replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(/ /g, " ");
-  let groups = text.split(/\n[ ]*\n+/)
+  let rawLines = text.split("\n");
+
+  // Keep "Thanking You" and drop everything after it (", Truly Yours", "Seal", "Head of the Department"...).
+  const ty = rawLines.findIndex(l => /^\s*thanking\s+you/i.test(l));
+  if (ty >= 0) rawLines = rawLines.slice(0, ty).concat([rawLines[ty].match(/thanking\s+you/i)[0]]);
+
+  // "To            Date: 03-12-2026"  ->  date alone (goes right), then "To".
+  let forcedDate = false;
+  const fi = rawLines.findIndex(l => l.trim());
+  if (fi >= 0) {
+    const m = rawLines[fi].match(/^(.*?)\s*\bdate\s*[:\-\u2013]?\s*(\S.*)$/i);
+    if (m) {
+      forcedDate = true;
+      const before = m[1].trim();
+      rawLines.splice(fi, 1, m[2].trim(), ...(before ? [before] : []));
+    }
+  }
+
+  let groups = rawLines.join("\n").split(/\n[ ]*\n+/)
     .map(g => g.split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean))
     .filter(g => g.length);
 
@@ -172,7 +190,7 @@ function parseText(raw) {
   const blocks = [];
   merged.forEach((g, gi) => {
     let lines = g.slice();
-    if (gi === 0 && DATE_LINE.test(lines[0])) {
+    if (gi === 0 && (forcedDate || DATE_LINE.test(lines[0]))) {
       blocks.push({ type: "date", lines: [lines.shift()] });
       if (!lines.length) return;
     }
