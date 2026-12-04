@@ -47,16 +47,17 @@
   .page .lh-head, .page .lh-foot { position: absolute; left: 0; width: 100%; display: block; }
   .page .lh-head { top: 0; }
   .page .lh-foot { bottom: 0; }
+  :root { --letter-font: "Palatino Linotype", "Book Antiqua", Palatino, "TeX Gyre Pagella", Georgia, serif; }
   .page .content {
     position: absolute;
-    font-family: "Palatino Linotype", "Book Antiqua", Palatino, "TeX Gyre Pagella", Georgia, serif;
+    font-family: var(--letter-font);
     color: #000;
   }
   .content p { margin: 0; text-align: justify; hyphens: none; }
   .content .date {
     text-align: right; font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
   }
-  .content .sign { text-align: right; font-weight: bold; }
+  .content .sign { text-align: left; font-weight: bold; }
 
   @media (max-width: 900px) {
     .wrap { flex-direction: column; padding: 12px; }
@@ -85,7 +86,7 @@ This is to certify that Miss ...
 
 Thanking You"></textarea>
       <div class="hint">First line = date (goes to the right). Leave a blank line between paragraphs.
-        "Dr. Shiny G." is added at the end automatically.</div>
+        "Dr. Shiny G." is added at the end (left side) automatically.</div>
     </div>
 
     <div class="row">
@@ -239,6 +240,13 @@ function blockEl(b, step) {
   if (b.type === "para" && /^(dear|respected)\b/i.test(first)) p.style.marginTop = step.gap + "pt"; // extra space before "Dear"
   if (b.type === "date") p.style.marginBottom = (step.gap * 1.5) + "pt";
   p.innerHTML = b.lines.map(esc).join("<br>");
+  if (b.type === "para" && /^to,?$/i.test(first) && b.lines.length > 1) {
+    // Address lines start just after "To ", like a tab stop.
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = step.fs + "pt " + getComputedStyle(document.documentElement).getPropertyValue("--letter-font");
+    const indent = ctx.measureText(first + "\u00a0").width;
+    p.innerHTML = esc(first) + b.lines.slice(1).map(l => '<span style="display:block;padding-left:' + indent + 'px">' + esc(l) + '</span>').join("");
+  }
   return p;
 }
 
