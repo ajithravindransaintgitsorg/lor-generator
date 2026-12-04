@@ -162,7 +162,7 @@ function parseText(raw) {
 
   // Keep "Thanking You" and drop everything after it (", Truly Yours", "Seal", "Head of the Department"...).
   const ty = rawLines.findIndex(l => /^\s*thanking\s+you/i.test(l));
-  if (ty >= 0) rawLines = rawLines.slice(0, ty).concat([rawLines[ty].match(/thanking\s+you/i)[0]]);
+  if (ty >= 0) rawLines = rawLines.slice(0, ty).concat([rawLines[ty].match(/thanking\s+you/i)[0] + "."]);   // always ends with a full stop
 
   // "To            Date: 03-12-2026"  ->  date alone (goes right), then "To".
   let forcedDate = false;
