@@ -234,7 +234,7 @@ function blockEl(b, step) {
   p.style.lineHeight = step.lh;
   p.style.marginBottom = step.gap + "pt";
   if (b.type === "date") { p.className = "date"; p.style.fontSize = (step.fs - 1) + "pt"; p.style.marginBottom = (step.gap * 2) + "pt"; }
-  if (b.type === "sign") { p.className = "sign"; p.style.marginTop = (step.gap * 1.6) + "pt"; p.style.marginBottom = 0; }
+  if (b.type === "sign") { p.className = "sign"; p.style.marginTop = (step.gap * 1.6 + 2 * step.fs * step.lh) + "pt"; p.style.marginBottom = 0; }  // 2 extra lines above the signature
   const first = b.lines[0] || "";
   if (b.type === "para" && /^to,?$/i.test(first)) p.style.lineHeight = step.lh * 1.4;          // address block, like the sample
   if (b.type === "para" && /^(dear|respected)\b/i.test(first)) p.style.marginTop = step.gap + "pt"; // extra space before "Dear"
