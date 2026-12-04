@@ -175,19 +175,27 @@ function parseText(raw) {
       blocks.push({ type: "date", lines: [lines.shift()] });
       if (!lines.length) return;
     }
-    // Join lines that were broken in the middle of a sentence (long line, or next starts small).
-    const out = [];
+    // Split into paragraphs even when there are no blank lines, and join lines
+    // that were broken in the middle of a sentence.
+    let out = [], lastRaw = null;
+    const flush = () => { if (out.length) blocks.push({ type: "para", lines: out }); out = []; lastRaw = null; };
     for (const l of lines) {
+      if (lastRaw !== null && (NEW_PARA.test(l) || LIST_START.test(l) || PARA_END.test(lastRaw))) flush();
       const prev = out[out.length - 1];
       const join = prev !== undefined && !LIST_START.test(l) &&
-                   (/^[a-z]/.test(l) || (prev.length >= 55 && !/[:]$/.test(prev)));
+                   (/^[a-z]/.test(l) || (lastRaw.length >= 45 && !/:$/.test(lastRaw)));
       if (join) out[out.length - 1] = prev + (/-$/.test(prev) ? "" : " ") + l;
       else out.push(l);
+      lastRaw = l;
     }
-    blocks.push({ type: "para", lines: out });
+    flush();
   });
   return blocks;
 }
+
+/* Lines that always start a new paragraph, and lines that always end one. */
+const NEW_PARA = /^(dear\b|respected\b|sub(ject)?\s*[:.\-]|ref\s*[:.\-]|to,?$|thanking\s+you|thank\s+you|yours\b|sincerely|with\s+regards|warm\s+regards|regards\b)/i;
+const PARA_END = /^(dear\b|respected\b|sub(ject)?\s*[:.\-]|ref\s*[:.\-])/i;
 
 function findStudentName(raw) {
   const m = raw.match(/\b(?:Miss|Mr|Ms|Mrs|Master|Kum|Sri|Smt)\.?\s+([A-Z][A-Za-z.']*(?:\s+[A-Z][A-Za-z.']*){0,4})/);
